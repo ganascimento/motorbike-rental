@@ -1,0 +1,64 @@
+version: "3"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dotnet_serilog
+    ports:
+      - "5000:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=motorbike_rental_db;Username=postgres;Password=passW0rd186;
+      RabbitMQ__HostName: rabbitmq
+    depends_on:
+      - db
+      - seq
+      - rabbitmq
+    networks:
+      - motorbike_rental_network
+
+  db:
+    image: postgres:latest
+    container_name: motorbike-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: passW0rd186
+      POSTGRES_DB: motorbike_rental_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - motorbike_rental_network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "admin"
+      RABBITMQ_DEFAULT_PASS: "passwordAdmin"
+    networks:
+      - motorbike_rental_network
+
+  seq:
+    image: datalust/seq:latest
+    container_name: seq
+    environment:
+      - ACCEPT_EULA=Y
+      - SEQ_FIRSTRUN_ADMINPASSWORD=passwordAdmin
+    ports:
+      - 5341:5341
+      - 8081:80
+    networks:
+      - motorbike_rental_network
+
+networks:
+  motorbike_rental_network:
+
+volumes:
+  db_data:
